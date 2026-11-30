@@ -1153,6 +1153,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 865c525ba79b03f408e13064f4ee6113, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StreetLamp
+  followSun: 1
+  turnOnSunHeight: 0.03
+  turnOffSunHeight: 0.08
   turnOnTime: 21
   turnOffTime: 7
   fadeSeconds: 2
@@ -1304,6 +1307,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 865c525ba79b03f408e13064f4ee6113, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StreetLamp
+  followSun: 1
+  turnOnSunHeight: 0.03
+  turnOffSunHeight: 0.08
   turnOnTime: 21
   turnOffTime: 7
   fadeSeconds: 2
@@ -1538,6 +1544,7 @@ GameObject:
   m_Component:
   - component: {fileID: 871131682}
   - component: {fileID: 871131681}
+  - component: {fileID: 871131683}
   m_Layer: 0
   m_Name: DayNightManager
   m_TagString: Untagged
@@ -1665,10 +1672,13 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   lunarDay: 4
+  moonSizeFollowsPhase: 1
   lunarCycleSpeed: 1
   moonModel: {fileID: 0}
   moonSize: 5.09
   moonColor: {r: 0.95, g: 0.95, b: 0.85, a: 1}
+  moonTexture: {fileID: 2800000, guid: 750d1244dde673b4f9f1ea476de45715, type: 3}
+  moonTurn: 0
   isDay: 0
   sunActive: 0
   moonActive: 1
@@ -1681,8 +1691,9 @@ MonoBehaviour:
   ambientIntensity: 2.11
   useFillLight: 1
   fillIntensityDay: 0.45
-  fillIntensityNight: 0.08
+  fillIntensityNight: 0.362
   fillAngle: 30
+  weatherDim: 0
 --- !u!4 &871131682
 Transform:
   m_ObjectHideFlags: 0
@@ -1698,6 +1709,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &871131683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 871131680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 487f9df9acb4f07409e82f16e4f86685, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkyDecor
+  clock: {fileID: 0}
+  showStars: 1
+  starCount: 1500
+  starSize: 1.6
+  starBrightness: 1
+  starsRotate: 1
+  starRotationSpeed: 0.08
+  starSeed: 12345
+  showClouds: 1
+  cloudCoverage: 0.6
+  cloudOpacity: 0.85
+  cloudCount: 30
+  cloudHeight: 160
+  cloudSize: {x: 120, y: 260}
+  cloudRadius: 700
+  windSpeed: 4
+  windDirection: 45
+  weatherChanges: 1
+  sunnyCoverage: 0.05
+  cloudyCoverage: 1
+  weatherHoldSeconds: {x: 60, y: 180}
+  weatherChangeSeconds: 40
+  overcastDimming: 0.4
+  weatherNow: 
+  dayCloudColor: {r: 1, g: 1, b: 1, a: 1}
+  duskCloudColor: {r: 1, g: 0.62, b: 0.42, a: 1}
+  nightCloudColor: {r: 0.16, g: 0.18, b: 0.27, a: 1}
 --- !u!1 &880217558
 GameObject:
   m_ObjectHideFlags: 0
@@ -2860,7 +2910,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.63450915
+  m_Intensity: 0.6282849
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3211,6 +3261,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 865c525ba79b03f408e13064f4ee6113, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StreetLamp
+  followSun: 1
+  turnOnSunHeight: 0.03
+  turnOffSunHeight: 0.08
   turnOnTime: 21
   turnOffTime: 7
   fadeSeconds: 2

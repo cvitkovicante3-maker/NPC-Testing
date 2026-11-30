@@ -40,12 +40,18 @@ public class cyclemanager : MonoBehaviour
     [Space]
     [Header("🌕 Lunar Cycle Settings")]
     [Range(1, 30)] public int lunarDay = 1;
+    [Tooltip("The moon looks smaller around new moon and biggest at full moon. Turn off to keep it the same size all the time.")]
+    public bool moonSizeFollowsPhase = true;
     public float lunarCycleSpeed = 1f;
     [Tooltip("The moon you see in the sky. Leave empty and a simple glowing moon is created for you. Or drag in your own sphere / model (no collider needed).")]
     public Transform moonModel;
     [Tooltip("How big the moon looks in the sky. 1 = about the size of the real moon seen from Earth, ~2.5 times is easier to notice.")]
     [Range(0.5f, 8f)] public float moonSize = 3f;
     public Color moonColor = new Color(0.95f, 0.95f, 0.85f);
+    [Tooltip("Drag a moon picture (texture) here. Best is an equirectangular moon map (a wide 2:1 image). Leave empty for a plain coloured moon.")]
+    public Texture moonTexture;
+    [Tooltip("Turns the moon around so a different side faces you (degrees).")]
+    [Range(0f, 360f)] public float moonTurn = 0f;
 
     [Space]
     [Header("🔁 Status Flags (Read-Only)")]
@@ -115,6 +121,14 @@ public class cyclemanager : MonoBehaviour
     private Light fillLight;
     private Vector3 lastAway = Vector3.forward;
     private float daylight;   // 0 = night, 1 = full day
+    /// <summary>0 = night, 1 = full day (smooth through dusk and dawn). Used by SkyDecor.</summary>
+    public float Daylight => daylight;
+
+    /// <summary>How high the sun is: 0 = on the horizon (or below), 1 = straight overhead. Used by StreetLamp.</summary>
+    public float SunHeight { get; private set; }
+
+    /// <summary>0 = clear sky, 1 = heavy overcast. Set by SkyDecor; dims the sunlight a little when it is cloudy.</summary>
+    [HideInInspector] public float weatherDim;
 
     void CreateFillLight()
     {
@@ -132,6 +146,7 @@ public class cyclemanager : MonoBehaviour
         // how high the sun is: 0 = at or below the horizon, 1 = straight overhead
         float height = sunLight != null ? Mathf.Clamp01(-sunLight.transform.forward.y) : (isDay ? 1f : 0f);
         daylight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.0f, 0.35f, height));
+        SunHeight = sunLight != null ? -sunLight.transform.forward.y : (isDay ? 1f : -1f);   // negative = below the horizon
 
         if (controlAmbient)
         {
@@ -194,7 +209,7 @@ public class cyclemanager : MonoBehaviour
         {
             float sunRotation = normalizedTime * 360f;
             sunLight.transform.localRotation = Quaternion.Euler(sunLatitude - 90f, sunLongitude, 0f) * Quaternion.Euler(0f, sunRotation, 0f);
-            sunLight.intensity = sunIntensityMultiplier.Evaluate(normalizedTime) * sunIntensity;
+            sunLight.intensity = sunIntensityMultiplier.Evaluate(normalizedTime) * sunIntensity * (1f - weatherDim);
             sunLight.shadowStrength = shadowStrength;
             sunLight.useColorTemperature = true;
             sunLight.colorTemperature = Mathf.Clamp(sunTemperatureCurve.Evaluate(normalizedTime) * 10000f, 1500f, 20000f);
@@ -204,7 +219,7 @@ public class cyclemanager : MonoBehaviour
         {
             float moonRotation = (currentTime + 12f) / 24f * 360f;
             moonLight.transform.localRotation = Quaternion.Euler(moonLatitude - 90f, moonLongitude, 0f) * Quaternion.Euler(0f, moonRotation, 0f);
-            float phaseMultiplier = Mathf.Sin(lunarDay / 30f * Mathf.PI);
+            float phaseMultiplier = Mathf.Sin(LunarPhase() * Mathf.PI);
             moonLight.intensity = moonIntensityMultiplier.Evaluate(normalizedTime) * moonIntensity * phaseMultiplier;
             moonLight.shadowStrength = shadowStrength;
             moonLight.useColorTemperature = true;
@@ -236,7 +251,7 @@ public class cyclemanager : MonoBehaviour
     private bool warnedNoCamera;
 
     // The camera that looks at the world: the one tagged MainCamera, or the one the follow camera script is on, or any enabled one
-    static Camera FindSkyCamera()
+    public static Camera FindSkyCamera()
     {
         if (Camera.main != null) return Camera.main;
         var follow = FindFirstObjectByType<GTAFollowCamera>();
@@ -277,6 +292,32 @@ public class cyclemanager : MonoBehaviour
         Debug.Log("cyclemanager: created the moon object 'Moon (auto)'. It shows at night.", this);
     }
 
+    // 0 = start of the lunar month, 1 = end. Moves smoothly through the day, so nothing jumps at midnight.
+    float LunarPhase()
+    {
+        return Mathf.Clamp01(((lunarDay - 1) + currentTime / 24f) / 30f);
+    }
+
+    private Texture appliedTexture;
+    private Color appliedColor;
+
+    // Puts the moon picture (and colour) on the moon's material whenever they change
+    void ApplyMoonTexture()
+    {
+        if (moonModel == null) return;
+        if (moonTexture == appliedTexture && moonColor == appliedColor) return;
+
+        var renderer = moonModel.GetComponent<Renderer>();
+        if (renderer == null) return;
+
+        Material m = renderer.material;
+        m.mainTexture = moonTexture;                          // empty = plain colour
+        m.color = moonTexture != null ? Color.white : moonColor;   // white so the picture keeps its own colours
+
+        appliedTexture = moonTexture;
+        appliedColor = moonColor;
+    }
+
     // Puts the moon far away in the sky in the direction the moon light comes from, and fades it with the lunar day
     void UpdateMoonPhase()
     {
@@ -301,10 +342,10 @@ public class cyclemanager : MonoBehaviour
 
         float distance = Mathf.Clamp(skyCamera.farClipPlane * 0.8f, 50f, 800f);
         moonModel.position = skyCamera.transform.position + towardMoon.normalized * distance;
-        moonModel.rotation = Quaternion.LookRotation(moonModel.position - skyCamera.transform.position);
+        moonModel.rotation = Quaternion.LookRotation(moonModel.position - skyCamera.transform.position) * Quaternion.Euler(0f, moonTurn, 0f);
+        ApplyMoonTexture();
 
-        float phase = (lunarDay - 1) / 29f;
-        float phaseScale = Mathf.Max(Mathf.Sin(phase * Mathf.PI), 0.25f);   // smaller around new moon
+        float phaseScale = moonSizeFollowsPhase ? Mathf.Max(Mathf.Sin(LunarPhase() * Mathf.PI), 0.25f) : 1f;   // smaller around new moon
         float diameter = 2f * distance * Mathf.Tan(1.25f * Mathf.Deg2Rad) * moonSize * phaseScale;
         Vector3 parentScale = moonModel.parent != null ? moonModel.parent.lossyScale : Vector3.one;
         moonModel.localScale = new Vector3(diameter / Mathf.Max(0.0001f, parentScale.x),

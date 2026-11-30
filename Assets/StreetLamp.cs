@@ -7,7 +7,15 @@ using UnityEngine;
 /// </summary>
 public class StreetLamp : MonoBehaviour
 {
-    [Header("When the lamp is on (24-hour clock)")]
+    [Header("When the lamp is on")]
+    [Tooltip("On: the lamp turns on when the sun goes down and off when the sun rises. Off: it uses the clock times below.")]
+    public bool followSun = true;
+    [Tooltip("The lamp turns on when the sun is lower than this. 0 = exactly at the horizon, 0.08 = a little before sunset (dusk).")]
+    [Range(-0.2f, 0.4f)] public float turnOnSunHeight = 0.03f;
+    [Tooltip("The lamp turns off when the sun is higher than this. Keep it a bit above the turn-on value so the lamp doesn't flicker.")]
+    [Range(-0.2f, 0.4f)] public float turnOffSunHeight = 0.08f;
+
+    [Header("Clock times (only when Follow Sun is off)")]
     [Range(0f, 24f)] public float turnOnTime = 21f;
     [Range(0f, 24f)] public float turnOffTime = 7f;
 
@@ -55,6 +63,7 @@ public class StreetLamp : MonoBehaviour
         if (clock == null) clock = FindFirstObjectByType<cyclemanager>();
         if (clock == null) Debug.LogWarning("StreetLamp: no cyclemanager found in the scene, so the lamp can't follow the time.", this);
 
+        sunState = clock != null && clock.SunHeight < turnOffSunHeight;
         amount = ShouldBeOn() ? 1f : 0f;   // start in the right state
         Apply();
     }
@@ -66,9 +75,20 @@ public class StreetLamp : MonoBehaviour
         Apply();
     }
 
+    private bool sunState;   // remembered, so the lamp has a gap between turning on and off
+
     private bool ShouldBeOn()
     {
         if (clock == null) return false;
+
+        if (followSun)
+        {
+            float h = clock.SunHeight;
+            if (!sunState && h < turnOnSunHeight) sunState = true;
+            else if (sunState && h > turnOffSunHeight) sunState = false;
+            return sunState;
+        }
+
         float t = clock.currentTime;
         // works across midnight: 21 -> 7 means "from 21:00 until 07:00"
         return turnOnTime <= turnOffTime ? (t >= turnOnTime && t < turnOffTime) : (t >= turnOnTime || t < turnOffTime);
