@@ -95,6 +95,8 @@ public class NPCDialogue : MonoBehaviour
     [SerializeField] private float interactDistance = 4f;
     [Tooltip("Talk range while the NPC is following you. It is larger so you can always talk to your companion.")]
     [SerializeField] private float followingInteractDistance = 12f;
+    [Tooltip("From this far away the player can call the mouse with the talk key, but it cannot hear them: the chat does not open and a message asks the player to move closer. Must be larger than the talk range.")]
+    [SerializeField] private float farCallDistance = 30f;
     [SerializeField] private bool facePlayerWhileTalking = true;
     [SerializeField] private float turnSpeed = 6f;
 
@@ -281,7 +283,11 @@ public class NPCDialogue : MonoBehaviour
 
         if (!talking)
         {
-            if (InRange() && kb[interactKey].wasPressedThisFrame) BeginTalking();
+            if (kb[interactKey].wasPressedThisFrame)
+            {
+                if (InRange()) BeginTalking();
+                else if (InFarRange()) tooFarUntil = Time.unscaledTime + 3.5f;   // too far: it cannot hear you
+            }
             return;
         }
 
@@ -315,6 +321,17 @@ public class NPCDialogue : MonoBehaviour
 
     // How close the player must be to talk (larger while the NPC is following)
     private float Range => (companion != null && companion.IsFollowing) ? followingInteractDistance : interactDistance;
+
+    private float tooFarUntil;
+
+    // Far enough that the mouse cannot hear the player, but close enough to call it
+    private bool InFarRange()
+    {
+        Vector3 d = player.position - Anchor.position;
+        d.y = 0f;
+        float far = Mathf.Max(farCallDistance, Range);
+        return d.sqrMagnitude <= far * far && !InRange();
+    }
 
     private bool InRange()
     {
@@ -1294,7 +1311,7 @@ public class NPCDialogue : MonoBehaviour
         if (player == null) return;
         DrawGuideBanner();
         DrawTripHud();
-        if (!talking && !InRange()) return;
+        if (!talking && !InRange() && !InFarRange()) return;
 
         EnsureStyles();
         GUISkin previousSkin = GUI.skin;
@@ -1313,8 +1330,21 @@ public class NPCDialogue : MonoBehaviour
                 ? T("Press " + interactKey + " to talk", "Pritisni " + interactKey + " za razgovor")
                 : ("[" + interactKey + "]   " + NeutralName).Trim();
 
+            if (!InRange())
+            {
+                // far away: the mouse cannot hear us. Before a language was chosen both languages are shown.
+                bool called = Time.unscaledTime < tooFarUntil;
+                if (!languageChosen)
+                    prompt = called ? "The mouse can't hear you. Move closer.  /  Miš te ne čuje. Priđi bliže."
+                                    : "Too far to talk  -  [" + interactKey + "] call  /  Predaleko  -  [" + interactKey + "] zovi";
+                else
+                    prompt = called ? T("The mouse can't hear you from here. Move closer to talk.", "Miš te ne čuje odavde. Priđi bliže da razgovarate.")
+                                    : T("Too far to talk  -  press " + interactKey + " to call", "Predaleko za razgovor  -  pritisni " + interactKey + " za dozivanje");
+            }
+
             bool tripOn = trip != null && trip.IsActive;   // keep clear of the speed gauge
-            var r = new Rect(vw / 2f - 260f, vh - (tripOn ? 330f : 96f), 520f, 54f);
+            float pw = InRange() ? 520f : Mathf.Min(820f, vw - 40f);   // the "too far" message is longer
+            var r = new Rect(vw / 2f - pw / 2f, vh - (tripOn ? 330f : 96f), pw, 54f);
             GUI.Box(r, prompt, promptStyle);
         }
         else if (selectingLanguage)

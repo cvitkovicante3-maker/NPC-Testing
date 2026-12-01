@@ -27,6 +27,20 @@ public class cyclemanager : MonoBehaviour
     public AnimationCurve sunTemperatureCurve = AnimationCurve.Linear(0f, 0.55f, 1f, 0.55f);
 
     [Space]
+    [Header("☀️ Sun Disc (the sun you see in the sky)")]
+    [Tooltip("Draws a sun in the sky that can have a texture. To avoid two suns, set 'Sun' to None in your Skybox material (the one in Lighting > Environment).")]
+    public bool showSunDisc = true;
+    [Tooltip("Leave empty and a simple glowing sun is created. Or drag in an object from the scene (not from the Project window).")]
+    public Transform sunModel;
+    [Tooltip("How big the sun looks. 1 = its real size in the sky; 6 is easier to see.")]
+    [Range(1f, 25f)] public float sunSize = 6f;
+    public Color sunColor = new Color(1f, 0.93f, 0.7f);
+    [Tooltip("Drag a sun picture (texture) here. A seamless, round-looking 'sun surface' or an equirectangular map works best. Leave empty for a plain coloured sun.")]
+    public Texture sunTexture;
+    [Tooltip("How fast the sun slowly turns, in degrees per second. 0 = still.")]
+    [Range(0f, 30f)] public float sunSpin = 3f;
+
+    [Space]
     [Header("🌙 Moon Configuration")]
     public Light moonLight;
     [Tooltip("Lower = the moon climbs higher at night.")]
@@ -115,7 +129,82 @@ public class cyclemanager : MonoBehaviour
         UpdateLight();
         CheckShadowStatus();
         UpdateMoonPhase();
+        UpdateSunDisc();
         UpdateAmbient();
+    }
+
+    private Texture appliedSunTexture;
+    private Color appliedSunColor;
+    private float sunSpinAngle;
+
+    // Puts a sun far away in the sky, in the direction the sunlight comes from, with an optional texture
+    void UpdateSunDisc()
+    {
+        if (!Application.isPlaying) return;
+
+        if (!showSunDisc)
+        {
+            if (sunModel != null) sunModel.gameObject.SetActive(false);
+            return;
+        }
+        if (sunLight == null) return;
+
+        if (sunModel != null && !sunModel.gameObject.scene.IsValid())
+        {
+            Debug.LogWarning("cyclemanager: 'Sun Model' points to a prefab in the Project window, not to an object in the scene. Ignoring it and creating a sun instead.", this);
+            sunModel = null;
+        }
+
+        if (sunModel == null)
+        {
+            GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            sphere.name = "Sun (auto)";
+            Destroy(sphere.GetComponent<Collider>());
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            var r = sphere.GetComponent<Renderer>();
+            r.material = new Material(shader) { color = sunColor };
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            sunModel = sphere.transform;
+            appliedSunTexture = null;
+            appliedSunColor = Color.clear;
+        }
+
+        if (skyCamera == null) skyCamera = FindSkyCamera();
+        if (skyCamera == null) return;
+
+        Vector3 towardSun = -sunLight.transform.forward;   // the light shines FROM the sun
+        bool show = sunActive && towardSun.y > -0.02f;
+        if (sunModel.gameObject.activeSelf != show) sunModel.gameObject.SetActive(show);
+        if (!show) return;
+
+        float distance = Mathf.Clamp(skyCamera.farClipPlane * 0.85f, 50f, 850f);
+        sunModel.position = skyCamera.transform.position + towardSun.normalized * distance;
+        sunSpinAngle += sunSpin * Time.deltaTime;
+        sunModel.rotation = Quaternion.LookRotation(sunModel.position - skyCamera.transform.position) * Quaternion.Euler(0f, sunSpinAngle, 0f);
+
+        float diameter = 2f * distance * Mathf.Tan(0.265f * Mathf.Deg2Rad) * sunSize;   // the real sun is about 0.53 degrees wide
+        Vector3 parentScale = sunModel.parent != null ? sunModel.parent.lossyScale : Vector3.one;
+        sunModel.localScale = new Vector3(diameter / Mathf.Max(0.0001f, parentScale.x),
+                                          diameter / Mathf.Max(0.0001f, parentScale.y),
+                                          diameter / Mathf.Max(0.0001f, parentScale.z));
+
+        // texture and colour, only when they change
+        if (sunTexture != appliedSunTexture || sunColor != appliedSunColor)
+        {
+            var rend = sunModel.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                Material m = rend.material;
+                m.mainTexture = sunTexture;
+                m.color = sunTexture != null ? Color.white : sunColor;
+            }
+            appliedSunTexture = sunTexture;
+            appliedSunColor = sunColor;
+        }
     }
 
     private Light fillLight;
