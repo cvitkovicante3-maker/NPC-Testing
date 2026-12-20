@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 ///   A / D      = turn left / right
 ///   Left Shift = sprint
 ///   Space      = jump
+///   F          = enter / exit the car (CAR)
 /// The mouse is not used at all. Gamepad left stick works too.
 ///
 /// Because movement does not depend on the camera, the camera can simply trail
@@ -41,12 +42,23 @@ public class GTAPlayerMovement : MonoBehaviour
     [SerializeField] private float jumpHeight = 1.1f;
     [SerializeField] private float gravity = -22f;
 
+    // CAR
+    [Header("Car")]
+    [Tooltip("The car to enter with F.")]
+    [SerializeField] private CarController car;
+    [Tooltip("How close (in units) you must be to the car to enter it.")]
+    [SerializeField] private float enterDistance = 3f;
+
     /// <summary>Forward speed (negative when walking backwards). Handy for an Animator.</summary>
     public float CurrentSpeed => currentSpeed;
     public bool IsGrounded => controller.isGrounded;
 
     /// <summary>True while a script is steering the character (see SetAutopilot).</summary>
     public bool AutopilotActive { get; private set; }
+
+    // CAR
+    /// <summary>True while the player is sitting in the car.</summary>
+    public bool InCar { get; private set; }
 
     /// <summary>
     /// True while the player is pressing W / A / S / D or pushing the stick (works during autopilot too).
@@ -67,6 +79,7 @@ public class GTAPlayerMovement : MonoBehaviour
     private InputAction moveAction;
     private InputAction jumpAction;
     private InputAction sprintAction;
+    private InputAction interactAction;   // CAR
 
     private float currentSpeed;
     private float smoothedTurn;
@@ -132,6 +145,11 @@ public class GTAPlayerMovement : MonoBehaviour
         sprintAction = new InputAction("Sprint", InputActionType.Button);
         sprintAction.AddBinding("<Keyboard>/leftShift");
         sprintAction.AddBinding("<Gamepad>/leftStickPress");
+
+        // CAR
+        interactAction = new InputAction("Interact", InputActionType.Button);
+        interactAction.AddBinding("<Keyboard>/f");
+        interactAction.AddBinding("<Gamepad>/buttonWest");
     }
 
     private void OnEnable()
@@ -139,6 +157,7 @@ public class GTAPlayerMovement : MonoBehaviour
         moveAction.Enable();
         jumpAction.Enable();
         sprintAction.Enable();
+        interactAction.Enable();   // CAR
     }
 
     private void OnDisable()
@@ -147,10 +166,21 @@ public class GTAPlayerMovement : MonoBehaviour
         moveAction.Disable();
         jumpAction.Disable();
         sprintAction.Disable();
+        interactAction.Disable();   // CAR
     }
 
     private void Update()
     {
+        // CAR: F toggles between walking and driving
+        if (interactAction.WasPressedThisFrame())
+        {
+            if (InCar) ExitCar();
+            else if (car != null && DistanceToCar() <= enterDistance) EnterCar();
+        }
+
+        // CAR: while driving, the car script does all the work
+        if (InCar) return;
+
         float dt = Time.deltaTime;
         KeepUpright();
         Vector2 input = AutopilotActive ? Vector2.zero : moveAction.ReadValue<Vector2>();
@@ -210,5 +240,65 @@ public class GTAPlayerMovement : MonoBehaviour
         Quaternion upright = Quaternion.LookRotation(f.normalized, Vector3.up);
         if (Quaternion.Angle(transform.rotation, upright) > 0.01f)
             transform.rotation = upright;
+    }
+
+    // ---------------------------------------------------------------- CAR
+
+    // Distance from the player to the nearest edge of the car, so you can enter
+    // from the door even if the car's pivot is in the middle.
+    private float DistanceToCar()
+    {
+        float best = Vector3.Distance(transform.position, car.transform.position);
+        foreach (Collider c in car.GetComponentsInChildren<Collider>())
+        {
+            float d = Vector3.Distance(transform.position, c.bounds.ClosestPoint(transform.position));
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    private void EnterCar()
+    {
+        InCar = true;
+        StopAutopilot();
+        currentSpeed = 0f;
+        smoothedTurn = 0f;
+        verticalVelocity = 0f;
+
+        controller.enabled = false;                 // no collision while inside
+        SetVisible(false);                          // character disappears
+
+        // Line the (hidden) character up with the car, so a camera that trails
+        // behind the player now trails behind the car.
+        transform.SetPositionAndRotation(
+            car.transform.position,
+            Quaternion.Euler(0f, car.transform.eulerAngles.y, 0f));
+
+        // Riding along as a child of the car, so the camera follows the car.
+        transform.SetParent(car.transform, true);
+        car.SetDriving(true);
+    }
+
+    private void ExitCar()
+    {
+        InCar = false;
+        car.SetDriving(false);
+
+        Vector3 pos = car.exitPoint != null
+            ? car.exitPoint.position
+            : car.transform.position - car.transform.right * 2f + Vector3.up * 0.5f;
+        Quaternion rot = Quaternion.Euler(0f, car.transform.eulerAngles.y, 0f);
+
+        transform.SetParent(null, true);
+        transform.SetPositionAndRotation(pos, rot);
+
+        SetVisible(true);                           // character reappears
+        controller.enabled = true;
+    }
+
+    private void SetVisible(bool visible)
+    {
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            r.enabled = visible;
     }
 }
