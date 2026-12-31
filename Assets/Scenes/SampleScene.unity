@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 1.3074832, g: 1.4340281, b: 1.6450005, a: 2.11}
-  m_AmbientEquatorColor: {r: 1.1113608, g: 1.2189239, b: 1.3982505, a: 1.7935}
-  m_AmbientGroundColor: {r: 0.84986407, g: 0.93211824, b: 1.0692502, a: 1.3714999}
+  m_AmbientSkyColor: {r: 0.211, g: 0.2532, b: 0.422, a: 2.11}
+  m_AmbientEquatorColor: {r: 0.17935, g: 0.21522, b: 0.3587, a: 1.7935}
+  m_AmbientGroundColor: {r: 0.13714999, g: 0.16457999, b: 0.27429998, a: 1.3714999}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -833,7 +833,7 @@ MonoBehaviour:
   offerNavigation: 1
   offerAutoFollow: 1
   offerFactsOnArrival: 1
-  player: {fileID: 2055975601}
+  player: {fileID: 0}
   interactKey: 19
   interactDistance: 4
   followingInteractDistance: 12
@@ -866,6 +866,72 @@ MonoBehaviour:
   maxFactsPerMessage: 2
   reusePreviousForFollowUps: 1
   logMatches: 0
+--- !u!1 &257991438
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 257991439}
+  - component: {fileID: 257991440}
+  m_Layer: 0
+  m_Name: Fireworks
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &257991439
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257991438}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 147.1, y: -0, z: 78.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &257991440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257991438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 240c47e3f2b8fe74a93d08a07c611833, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FireworkGreeting
+  lines:
+  - DEAR RBS FAMILY
+  - 'WISHING YOU '
+  - AND ALL YOUR LOVED ONES
+  - ALL THE BEST IN 2027
+  loop: 1
+  distance: 55
+  height: 50
+  maxWidth: 50
+  textHeight: 7
+  rowSpacing: 6
+  font: {fileID: 0}
+  dotStep: 3
+  riseTime: 1.3
+  holdTime: 4
+  cooldown: 0.2
+  surroundingFireworks: 1
+  surroundInterval: 0.5
+  surroundGap: 12
+  particleMaterial: {fileID: 0}
+  launchSound: {fileID: 0}
+  bangSound: {fileID: 0}
 --- !u!4 &292159460 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c97368b95a8e72e4a8476cdfc4a20fe6, type: 3}
@@ -1150,7 +1216,7 @@ Transform:
   m_GameObject: {fileID: 325487460}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.41876, y: 0.28, z: 19.76255}
+  m_LocalPosition: {x: 20.1, y: 0.28, z: 48.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2953,9 +3019,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 97e7e8ebfab090f4d9026f5523143717, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::cyclemanager
-  currentTime: 8
-  timeSpeed: 0.1
-  currentTimeString: 08:00
+  currentTime: 24
+  timeSpeed: 0
+  currentTimeString: 24:00
   sunLight: {fileID: 1870548880}
   sunLatitude: 46.4
   sunLongitude: 50
@@ -3074,9 +3140,9 @@ MonoBehaviour:
   moonColor: {r: 0.95, g: 0.95, b: 0.85, a: 1}
   moonTexture: {fileID: 2800000, guid: 750d1244dde673b4f9f1ea476de45715, type: 3}
   moonTurn: 0
-  isDay: 1
-  sunActive: 1
-  moonActive: 0
+  isDay: 0
+  sunActive: 0
+  moonActive: 1
   moonStatus: 
   shadowType: 1
   shadowStrength: 0.6
@@ -5969,7 +6035,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!108 &1725279041
 Light:
   m_ObjectHideFlags: 0
@@ -5981,13 +6047,13 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.5335514
+  m_Intensity: 0.6345092
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 0.6
@@ -6043,7 +6109,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1725279040}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.09506759, y: -0.24072687, z: -0.35479715, w: -0.89840513}
+  m_LocalRotation: {x: 0.25972953, y: -0.6576782, z: 0.25972953, w: 0.6576782}
   m_LocalPosition: {x: 25.3, y: 15.6, z: -16.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -6762,7 +6828,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &1870548880
 Light:
   m_ObjectHideFlags: 0
@@ -6780,7 +6846,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 1
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 0.6
@@ -6836,7 +6902,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1870548879}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.3042067, y: 0.9249527, z: -0.21300784, w: 0.080922805}
+  m_LocalRotation: {x: 0.33657357, y: -0.39239517, z: -0.15694681, w: -0.8414939}
   m_LocalPosition: {x: 39.76255, y: 0.10001, z: -31.22353}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -7867,3 +7933,4 @@ SceneRoots:
   - {fileID: 640823585}
   - {fileID: 1772736320}
   - {fileID: 2103971810}
+  - {fileID: 257991439}
